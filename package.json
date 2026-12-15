@@ -1,0 +1,8 @@
+{
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test \"test/unit/*.test.js\"",
+    "e2e": "node --test --test-concurrency=1 \"test/e2e/*.e2e.js\""
+  }
+}

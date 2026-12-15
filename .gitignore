@@ -1,0 +1,28 @@
+node_modules/
+.claude/
+.DS_Store
+__MACOSX
+*.pem
+*.log
+
+# Internal project notes — kept locally as working memory, not for publication
+CLAUDE.md
+
+# Build artifacts
+*.zip
+
+# CWS listing screenshots — 1280x800 letterboxed, generated locally from
+# docs/screenshots/ source images for Chrome Web Store dashboard upload only.
+docs/screenshots/cws/
+
+# CWS reviewer justification — paste-ready submission text, kept local only.
+docs/CWS_REVIEW_NOTES.md
+
+# Bug-bounty / real-world analysis workspace — operational & engagement
+# material (playbook, captures, reports, distill/redact tooling). Local
+# only; never published to the public product repo or CWS.
+analysis/
+
+# Working notes of the 1.0 rewrite (design drafts, plans, progress ledger) — local only.
+docs/superpowers/
+.superpowers/

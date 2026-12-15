@@ -1,6 +1,6 @@
 # Privacy Policy — DevTools++
 
-Last updated: May 2026
+Last updated: December 2026
 
 ## Summary
 
@@ -18,34 +18,26 @@ DevTools++ collects no data whatsoever.
 
 ## How DevTools++ Works
 
-DevTools++ operates entirely within your browser and your local machine:
+DevTools++ operates entirely within your browser:
 
-- **Network monitoring**: Captures HTTP requests and responses from the inspected tab using Chrome's built-in DevTools API (`chrome.devtools.network`). This data is displayed in the DevTools++ panel and never leaves your device.
-- **Import / Export**: Request and response data is saved to files on your local disk only. No data is uploaded to any server.
-- **Detection**: All pattern analysis runs locally in the extension. No request or response content is sent externally.
-- **Proxy Mode (Intercept)**: Traffic is routed through a local MITM proxy running on `127.0.0.1:8899`. The proxy process runs entirely on your machine. No traffic is relayed to any external server.
-- **CA Certificate**: The certificate used for HTTPS interception is generated locally on your machine and stored at `~/.devtools-pp/ca.pem`. It is never transmitted externally.
-- **Source Map Decoding**: Source map files are fetched directly from the URLs already present in the inspected page's scripts. No additional requests are made by DevTools++.
+- **Capture**: Reads HTTP requests and responses of the inspected tab through Chrome's DevTools API (`chrome.devtools.network`). This data is shown in the DevTools++ panel and never leaves your device.
+- **Findings**: All pattern analysis runs locally in the extension. No request or response content is sent externally.
+- **Crawl, Intercept, Replay**: Run only when you start them, and only on the tab you are inspecting, using Chrome's debugger API. Chrome shows its "started debugging this browser" bar while they run. Requests they make go to the site under test, as the page itself would send them — never to any other server.
+- **Import / Export**: Captured data is saved to, and read from, files on your local disk only.
+- **Settings and notes**: Scope, language, verdicts, your own rules, remembered crawl answers and the notepad are kept in the browser's local extension storage (`chrome.storage.local`).
 
 ## Permissions
 
 DevTools++ requests the following Chrome permissions:
 
-| Permission | Why it's needed |
-|---|---|
-| `<all_urls>` (host permission) | Required to monitor network requests across all websites in the inspected tab |
-| `nativeMessaging` | Required to communicate with the local proxy process for Intercept |
-| `proxy` | Required to route the inspected tab's traffic through the local MITM proxy |
-| `declarativeNetRequest` | Required to apply tab-scoped proxy routing rules |
-| `storage` | Required to persist user settings (scope, auto-start preference, etc.) locally |
+- `debugger`: Required for Crawl (clicking through the inspected page and holding write requests), Intercept (pausing and editing requests and responses) and Replay of headers a page script cannot set. Attached only to the inspected tab, only while one of these is running.
+- `storage`: Required to keep settings, verdicts, rules and notes locally.
 
-All permissions are used solely to provide the features described above. No data accessed through these permissions is transmitted externally.
+DevTools++ requests no host permissions. No data accessed through these permissions is transmitted externally.
 
 ## Third-party Services
 
-DevTools++ does not use any third-party services, APIs, or SDKs.
-
-The only third-party library used is `node-forge` (BSD-3-Clause license), which runs locally for TLS certificate generation. See [NOTICE](NOTICE) for details.
+DevTools++ does not use any third-party services, APIs, SDKs or libraries.
 
 ## Data Sharing
 

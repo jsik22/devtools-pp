@@ -1,133 +1,98 @@
 # DevTools++
 
-> DevTools++는 Chrome DevTools의 Native함과 전문 테스트 도구(Burp, Postman 등...)의 핵심 기능을 합친 경량 Web/API 테스트 도구입니다. 패널 하나로 모니터링 · 인터셉트 · 리플레이 · JS 분석이 가능합니다.
+> DevTools++는 Chrome DevTools 안에서 도는 경량 Web/API 점검 도구입니다. 요청을 모으고, 응답에 드러난 것을 찾고, 그 자리에서 확인합니다.
 
-[![Version](https://img.shields.io/badge/version-0.11.0-blue)](#)
+[![Version](https://img.shields.io/badge/version-1.0.0-blue)](#)
 [![License](https://img.shields.io/badge/license-MIT-green)](#)
 [![Chrome](https://img.shields.io/badge/Chrome-MV3-yellow)](#)
 
-Chrome DevTools는 이미 강력한 도구입니다. 하지만 보안 분석이나 API 테스트 관점에서는 워크플로우가 불편하고 복잡한 부분이 많습니다. DevTools++는 그 핵심 기능을 더 편리하고 직관적으로 꺼내 사용합니다.
-
-특히 DevTools++는 웹 요청 모니터링 뿐만 아니라 웹 요청이 생성되기 전 JS 레이어에서 발생되는 인증·세션·토큰 관련 동작을 가시화하고 하나의 흐름으로 분석할 수 있게 도와줍니다.
+1.0은 전체를 다시 만든 판입니다. 로컬 프록시와 설치 스크립트가 없어졌고, 패널 하나에서 수집(크롤), 탐지, 확인(다시 보내기·인터셉트)이 이어집니다. 무엇이 바뀌고 빠졌는지는 [CHANGELOG.md](CHANGELOG.md)에 있습니다.
 
 ---
 
 ## 설치
 
-### 1. 확장 프로그램 설치 (Chrome 웹 스토어)
-
 <a href="https://chromewebstore.google.com/detail/devtools++/hnakhjcfhlpcjmdgpjaadobiefgkaaal" target="_blank" rel="noopener noreferrer"><strong>Chrome 웹 스토어에서 DevTools++ 설치</strong></a>
 
-설치 후 아무 https:// 페이지에서 **F12 → DevTools++ 탭**이 보이면 완료입니다.
-Intercept를 제외한 모든 기능(Monitor / JS Trace / Replay / Detection / Initiator / Auto Decode)을 바로 사용할 수 있습니다.
+설치한 뒤 **F12 → DevTools++ 탭**을 엽니다. 따로 설치할 것은 없습니다(Chrome 125 이상).
 
-### 2. Intercept용 로컬 프록시 설치 (선택)
+<details><summary>압축 해제된 확장으로 올리기 (개발·기여)</summary>
 
-Intercept는 로컬 MITM 프록시가 필요합니다 (Node.js v16+, 최초 1회).
-
-툴바의 **DevTools++ 아이콘**을 클릭하면 나오는 팝업에서 **Open Setup** 버튼을 누르세요.
-
-![Open Setup](docs/screenshots/popup-open-setup.png)
-
-셋업 화면이 프록시 내려받기 · 설치 스크립트 실행 · CA 인증서 신뢰 등록을 OS별 명령과 함께 단계별로 안내하고, 연결 상태도 실시간으로 확인해 줍니다.
-
-<details><summary>개발자 / 기여자 — 압축 해제된 확장 로드</summary>
-
-1. [Releases](https://github.com/jsik22/devtools-pp/releases/latest)에서 zip 다운로드 → 압축 해제 (또는 repo clone)
-2. chrome://extensions → 개발자 모드 → **압축 해제된 확장 프로그램 로드** → chrome-devtools-extension 폴더 선택
-3. native-proxy는 위와 동일하게 Open Setup 안내를 따르되, Extension ID는 셋업 화면이 자동 주입 (load-unpacked는 프로필별 ID)
+1. 저장소를 내려받습니다(또는 [Releases](https://github.com/jsik22/devtools-pp/releases/latest)의 zip을 폴더에 풉니다).
+2. chrome://extensions → 개발자 모드 → **압축 해제된 확장 프로그램 로드** → `extension` 폴더(zip은 푼 폴더)를 고릅니다.
 </details>
+
+---
+
+## 화면 구성
+
+왼쪽은 사이트 나무, 가운데는 목록, 오른쪽은 고른 것의 상세입니다. 가운데 목록은 탭으로 바꿉니다.
+
+- **발견**: 응답과 요청에서 잡아낸 것. 같은 규칙이 같은 자리에서 잡은 것은 한 줄로 묶입니다.
+- **요청**: 캡처한 요청 전체. 검색과 유형(문서·XHR·스크립트·이미지 등) 거르기가 됩니다.
+- **보류**: 결정을 기다리는 요청. 크롤이 막은 쓰기 요청과 인터셉트가 멈춘 요청이 여기 모입니다.
+- **메모장**: 점검하며 적어 두는 글. 발견과 요청을 메모장으로 보낼 수 있습니다.
+
+화면 글은 한글과 영어를 오갑니다(위 줄의 단추).
 
 ---
 
 ## 주요 기능
 
-### 📡 Monitor
+### 발견
 
-페이지가 주고받는 모든 HTTP(S) 트래픽을 실시간으로 잡아 보여주는 작업의 중심입니다. 좌측엔 호스트 트리, 가운데엔 요청 목록, 행을 클릭하면 우측에 요청·응답을 헤더부터 본문까지 가공 없이 그대로 펼쳐 줍니다. 요청 목록은 방문한 호스트별 탭으로 자동 분리되어, 여러 사이트를 오가며 수집해도 서로 간섭 없이 분석할 수 있습니다. 캡처한 요청을 브라우저의 새 탭에서 다시 쏘는 Send to Browser(Intercept로 자동 연결), URL 목록을 자동 순회하는 Auto Crawl, 헤더·본문·Detection 결과까지 훑는 검색도 전부 여기 있습니다. 기본 개발자도구 네트워크 목록에서는 페이지가 넘어가는 순간 보였다 사라지는 3xx 리다이렉트 응답도, 여기서는 Location 헤더까지 그대로 남아 끝까지 추적할 수 있습니다.
+캡처한 응답을 훑어 드러난 값을 찾습니다. 주민등록번호·전화번호·이메일·사람 이름 같은 개인정보, 토큰·JWT·비밀 값, 내부 주소와 서버 파일 경로, 스택 트레이스, 쿠키·캐시·CORS 설정, 서버 버전 헤더 등입니다. 요청 쪽에서는 차례로 매긴 식별자나 권한 꼴의 칸처럼 바꿔 볼 만한 자리를 "시험해 볼 것"으로 따로 보여 줍니다.
 
-### 🧬 JS Trace
+- **잡은 자리 표시**: 발견을 고르면 원문에서 잡은 곳이 칠해지고, 잡은 자리와 응답을 차례로 넘겨 볼 수 있습니다.
+- **화면 대조**: 응답에 실려 온 값이 화면에 보였는지 견주어 "화면에 없음", "화면에서는 가려짐"을 붙입니다. 화면은 가렸는데 응답에는 그대로 실린 값을 찾는 데 씁니다.
+- **판정**: 발견마다 정탐·오탐·해당 없음을 매깁니다. 오탐과 해당 없음은 목록에서 빠져 따로 접힙니다.
+- **내 규칙**: 정규식으로 규칙을 직접 더합니다.
 
-요청이 네트워크로 나가기 전에 페이지 JS가 인증·세션·토큰을 어떻게 다루는지 타임라인으로 기록합니다. Math.random / crypto.* / fetch·XHR / btoa·atob / input.value / Storage / cookie 등 11종 호출을 후킹해서, 토큰이 어디서 만들어지고 어떤 값이 요청에 실리는지 따라갈 수 있습니다. Monitor를 켜면 자동으로 같이 켜집니다.
+![발견](docs/screenshots/01-findings.png)
 
-### 🔀 Intercept
+### 크롤
 
-요청이 서버로 가기 전, 응답이 브라우저에 닿기 전 멈춰 세워 들여다 볼 수 있습니다. 최초 1회 native-proxy만 설치하면 이제 별도 프록시 도구를 실행하고 설정하는 과정없이 개발자도구 안에서 바로 사용할 수 있습니다.
+사람이 하듯 메뉴·단추·링크를 눌러 가며 요청을 모읍니다. 읽기는 보내고, 쓰기 요청(POST·PUT·DELETE 등)은 고른 대로 합니다.
 
-### 🔁 Replay
+- **하나씩 묻기**: 보내기와 막기를 고를 때까지 막아 둡니다. 답은 사이트별로 기억합니다.
+- **묻지 않고 모두 막기**: 서버에 아무것도 쓰지 않습니다.
+- **묻지 않고 모두 보내기**: 저장·등록이 실제로 실행됩니다. 이름에 로그아웃·삭제·취소가 드러난 요청은 보내지 않습니다.
 
-모니터에 수집된 요청을 골라 Method·URL·헤더·본문을 KV 에디터에서 마음대로 바꿔 즉시 다시 보냅니다. 브라우저 정책상 변경이 허용되지 않는 헤더(Cookie·Origin·Sec-* 등)는 잠금 표시로 구분해 헛된 시도를 방지하고, 원본 응답과의 JSON diff를 자동으로 떠 줍니다. cross-origin으로 막히면 Service Worker 경로로 우회를 시도합니다.
+로그아웃이나 삭제로 보이는 것은 누르지 않고, 폼을 채우지 않습니다. 로그인 화면이 나오거나 한도(화면 150개·클릭 600번·20분)에 닿으면 멈추고 묻습니다.
 
-### 🔍 Detection
+![크롤](docs/screenshots/02-crawl.png)
 
-캡처된 요청·응답을 자동으로 훑어 보안상 눈여겨볼 패턴에 깃발을 꽂습니다. 응답 쪽 토큰·비밀값·PII·내부정보 노출, 요청 쪽 IDOR·권한 파라미터·변조 포인트 등을 잡아 주는데, 이건 확정된 취약점이 아니라 테스트 포인트입니다. 카테고리마다 "다음에 뭘 시도해보라"는 안내가 붙어 Replay로 바로 검증할 수 있습니다.
+### 인터셉트
 
-### 🧭 Initiator
+화면이 보내는 요청과 돌아오는 응답을 멈춰 세워 고칩니다. 그대로 보내기, 고쳐 보내기, 버리기, 가짜 응답으로 답하기가 됩니다. 스크립트(JS 파일)도 멈출지는 `▾`에서 고릅니다. 크롤과 인터셉트는 한 번에 하나만 돕니다.
 
-이 요청이 대체 무엇 때문에 발생했는지 JS 콜스택을 보여주고, 소스맵이 있으면 번들된 한 줄을 원본 파일:라인까지 거꾸로 풀어 줍니다. 인증·토큰·자격증명·결제 같은 민감한 함수명이 콜스택에 보이면 강조해 줘서, 흥미로운 코드 지점을 빠르게 찾아갈 수 있습니다.
+![인터셉트](docs/screenshots/03-intercept.png)
 
-### 📦 Import / Export
+### 다시 보내기
 
-수집한 요청·응답을 헤더·본문·Detection·Initiator·JS Trace까지 통째로 JSON으로 저장하고, 언제든 다시 불러와 그대로 재분석합니다. 그 JSON을 ChatGPT·Claude 같은 AI에 그대로 던져 취약점 패턴 분석이나 흐름 설명을 맡길 수도 있습니다.
+고른 요청을 원문 그대로 고쳐 다시 보냅니다. 검사 중인 탭이 같은 세션으로 보내며, 원래 응답과 달라진 줄을 보여 줍니다. Cookie처럼 페이지 스크립트가 바꿀 수 없는 헤더도 고쳐 보낼 수 있습니다.
 
----
+![다시 보내기](docs/screenshots/04-replay.png)
 
-## 워크플로우 예시
+### 그 밖에
 
-### 예시 1 — 액세스 제어 검증 (서버 vs 클라이언트 판정 구분)
-
-상황: 어떤 페이지가 "Access Denied" 알림을 띄울 때, 그 판정이 클라이언트 JS에 의한 것인지 서버 검증의 결과인지 식별.
-
-1. Monitor ON → 페이지 진입 → 알림 액션 수행
-2. 해당 요청 행 클릭 → Message 탭에서 응답 크기와 본문 확인
-   - 응답이 작고 리다이렉트·알림 스크립트만 담겨 있으면 → 서버 단 판정. Intercept로 헤더를 조작해 응답 변화 관찰
-   - 응답이 정상 크기면 → 다음 단계
-3. JS Context 탭 → 별도 API 호출, 입력값 추출, 암호화 연산 등이 보이면 그게 클라이언트 측 판정 경로
-4. Monitor 검색으로 의심 키워드 입력 → 요청·응답 본문에서 관련 트래픽 식별
-
-### 예시 2 — 요청 변조로 권한 우회 시도
-
-1. Monitor 행 클릭 → Message 탭 → ↻ Replay → KV 에디터로 전환
-2. URL / 헤더 / 본문 수정. 브라우저 정책상 변경이 허용되지 않는 헤더(Cookie·Origin·Sec-* 등)는 잠금(🔒) 표시로 구분
-3. Send → 응답 패널에 결과 + 원본 응답과의 JSON diff 자동 표시
-4. 더 깊이 변조하려면 Intercept ON → 같은 요청 재트리거 → raw HTTP 에디터에서 자유 변조 → Forward Modified
+- **콜스택**: 요청을 만든 스크립트의 호출 줄. 누르면 Sources에서 열립니다.
+- **값 풀기**: 원문에서 고른 글을 Base64·URL 인코딩·JWT로 풀어 봅니다.
+- **메모**: 요청마다 메모를 남깁니다.
+- **내보내기·가져오기**: 요청·발견·판정·메모를 JSON 한 파일로 저장하고 다시 엽니다.
 
 ---
 
-## 둘러보기
+## 알아 둘 것
 
-**Monitor** — 좌측 호스트 트리, 요청 목록, Message 상세 탭의 raw HTTP (Request/Response).
-![Monitor](docs/screenshots/01-monitor.png)
-
-**JS Trace** — 페이지 JS의 인증·세션·토큰 호출 timeline. 카테고리별 컬러 dot 필터.
-![JS Trace](docs/screenshots/02-jstrace.png)
-
-**Initiator** — 요청 발생 콜스택 + 소스맵 디코딩 + 민감 함수명 강조.
-![Initiator](docs/screenshots/03-initiator.png)
-
-**Detection** — 캡처된 요청/응답의 자동 보안 패턴 플래깅.
-![Detection](docs/screenshots/04-detection.png)
-
-**JS Context** — Monitor 요청과 ±2초 윈도우의 JS 호출을 카테고리별로 묶어 표시 (Monitor ↔ JS Trace 브릿지).
-![JS Context](docs/screenshots/05-jscontext.png)
-
-**Intercept** — 요청/응답 양방향 hold, raw HTTP 컬러 에디터, 하단 공유 로그.
-![Intercept](docs/screenshots/06-intercept.png)
-
----
-
-## 아키텍처 요약
-
-- chrome.debugger 미사용 (DevTools 패널 확장에서 attach 불가) → chrome.devtools.network + inspectedWindow.eval + Native Messaging 조합
-- Proxy Mode 흐름: panel.js ⇄ background SW ⇄ Native Messaging Host ⇄ proxy-server.js (127.0.0.1:8899)
-- 버전별 변경 이력: [CHANGELOG.md](CHANGELOG.md)
+- 크롤, 인터셉트, 잠긴 헤더를 고친 다시 보내기는 Chrome의 디버거 기능을 씁니다. 도는 동안 Chrome이 모든 창에 "이 브라우저의 디버깅을 시작했습니다" 막대를 띄웁니다. 막대의 취소를 누르면 그 기능이 멈춥니다.
+- 발견은 확정된 취약점이 아니라 사람이 확인할 자리입니다.
 
 ---
 
 ## 개인정보 / 법적 고지
 
-- 모든 분석은 로컬에서만. 외부 서버로 어떤 데이터도 전송되지 않음
-- CA 인증서는 로컬 생성(~/.devtools-pp/ca.pem), 외부 전송 없음
-- **본인 소유 또는 명시적으로 허가된 시스템에서만 사용하십시오.** 무단 사용은 법적 처벌 대상
+- 모든 분석은 브라우저 안에서만 이뤄집니다. 확장은 어떤 데이터도 외부로 보내지 않습니다.
+- **본인 소유이거나 명시적으로 허가받은 시스템에서만 쓰십시오.** 무단 사용은 법적 처벌 대상입니다.
 
-[PRIVACY.md](PRIVACY.md) · [LICENSE](LICENSE) (MIT) · [NOTICE](NOTICE) (node-forge BSD-3-Clause)
+[PRIVACY.md](PRIVACY.md) · [LICENSE](LICENSE) (MIT) · [NOTICE](NOTICE)

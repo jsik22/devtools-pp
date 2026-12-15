@@ -1,0 +1,106 @@
+// 조각 4의 나머지: 원문에서 고른 값을 풀어 보기, 메모장. 실제 Chrome 에 확장을 올려 본다.
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { startSite } from '../site/server.js';
+import { chromePath, launchChrome, until, sleep } from './chrome.js';
+import { openPanel } from './panel.js';
+
+const extensionDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../extension');
+const skip = chromePath() ? false : 'Chrome not found';
+
+let site; let browser; let panel; let page;
+
+before(async () => {
+  if (skip) return;
+  site = await startSite();
+  browser = await launchChrome({ extensionDir });
+  panel = await openPanel(browser, `${site.url}/`);
+  page = panel.page;
+});
+
+after(async () => {
+  await browser?.close();
+  await site?.close();
+});
+
+const text = (selector) => panel.evaluate(`(document.querySelector(${JSON.stringify(selector)}) || {}).textContent || ""`);
+const click = (selector) => panel.evaluate(`document.querySelector(${JSON.stringify(selector)}).click()`);
+// 원문에서 글 한 토막을 끌어 고른 것처럼 고른다
+const select = (piece) => panel.evaluate(`(() => {
+  const walker = document.createTreeWalker(document.querySelector('.message'), NodeFilter.SHOW_TEXT);
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    const at = node.data.indexOf(${JSON.stringify(piece)});
+    if (at < 0) continue;
+    const range = document.createRange();
+    range.setStart(node, at); range.setEnd(node, at + ${piece.length});
+    const sel = document.getSelection(); sel.removeAllRanges(); sel.addRange(range);
+    return true;
+  }
+  return false;
+})()`);
+
+test('원문에서 Base64 값을 고르면 아래에 푼 것이 보이고, 풀 것이 없는 글을 고르면 사라진다', { skip }, async () => {
+  const value = Buffer.from('role=admin&id=1042').toString('base64');
+  await page.evaluate(`fetch("/api/echo?d=${encodeURIComponent(value)}").then((r) => r.text())`);
+  await click('.tab[data-view=requests]');
+  const row = '[...document.querySelectorAll(".req-row")].find((r) => r.children[2].textContent.startsWith("/api/echo"))';
+  await until(() => panel.evaluate(`!!${row}`), 8000, 'the request');
+  await panel.evaluate(`${row}.click()`);
+  await until(() => panel.evaluate('document.querySelectorAll(".message .ln").length > 5'), 5000, 'the message');
+  assert.equal(await panel.evaluate('document.querySelector("#decoded").hidden'), true);
+  const picked = encodeURIComponent(value);
+  await until(() => select(picked), 5000, 'the value in the message');
+  await until(() => panel.evaluate('!document.querySelector("#decoded").hidden'), 3000, 'the decoded strip');
+  assert.match(await text('#decoded'), /DECODED · Base64role=admin&id=1042/);
+  await select('echo');
+  await until(() => panel.evaluate('document.querySelector("#decoded").hidden'), 3000, 'the strip to hide');
+});
+
+test('메모장에 적은 글은 저장되고, 요청을 메모장으로 보낼 수 있다', { skip }, async () => {
+  await click('.tab[data-view=notes]');
+  assert.equal(await panel.evaluate('document.querySelector(".tab[data-view=notes] .n").hidden'), true);
+  await panel.evaluate('(() => { const a = document.querySelector("#pad-text"); a.value = "1일차: 로그인 흐름 확인"; a.dispatchEvent(new Event("input")); })()');
+  await until(() => panel.evaluate('new Promise((done) => chrome.storage.local.get("notes", (v) => done(v.notes === "1일차: 로그인 흐름 확인")))'), 5000, 'the notes to be saved');
+  await click('.tab[data-view=requests]');
+  await panel.evaluate('[...document.querySelectorAll(".req-row")].find((r) => r.children[2].textContent.startsWith("/api/echo")).click()');
+  await click('.dtab[data-tab=note]');
+  await panel.evaluate('(() => { const a = document.querySelector("#note-text"); a.value = "값이 Base64"; a.dispatchEvent(new Event("input")); })()');
+  await click('#note-send');
+  assert.match(await text('#toast'), /Added to Notes/);
+  await click('.tab[data-view=notes]');
+  const pad = await panel.evaluate('document.querySelector("#pad-text").value');
+  assert.match(pad, /^1일차: 로그인 흐름 확인\n\n## GET http:\/\/127\.0\.0\.1:\d+\/api\/echo\?d=\S+ → 200\n값이 Base64\n\n```http\nGET \/api\/echo\?d=\S+ HTTP\/1\.1\n[\s\S]*```\n$/);
+  await sleep(900);
+  assert.equal(await panel.evaluate('new Promise((done) => chrome.storage.local.get("notes", (v) => done(v.notes.includes("값이 Base64"))))'), true);
+});
+
+test('요청 목록: 검색 칸에는 Search 만 적혀 있고, 유형 차림에서 체크를 풀면 그 유형이 목록에서 빠진다', { skip }, async () => {
+  await click('.tab[data-view=requests]');
+  await page.goto(`${site.url}/`);
+  const types = () => panel.evaluate('[...new Set([...document.querySelectorAll(".req-row")].map((r) => r.children[4].textContent))].sort()');
+  await until(async () => { const got = await types(); return got.includes('script') && got.includes('stylesheet') && got.includes('document'); }, 8000, 'the page resources');
+  assert.equal(await panel.evaluate('document.querySelector("#search").placeholder'), 'Search');
+  assert.equal(await text('#type-filter'), 'Type ▾');
+  assert.equal(await panel.evaluate('document.querySelector("#type-menu").hidden'), true);
+  await click('#type-filter');
+  assert.deepEqual(await panel.evaluate('[document.querySelector("#type-menu").hidden, [...document.querySelectorAll("#type-menu input")].map((i) => [i.dataset.type, i.checked])]'),
+    [false, [['doc', true], ['api', true], ['script', true], ['style', true], ['image', true], ['font', true], ['media', true], ['other', true]]]);
+  // 차림이 목록 위에 제대로 떠 있다(가려지거나 화면 밖이 아니다)
+  assert.equal(await panel.evaluate('(() => { const m = document.querySelector("#type-menu").getBoundingClientRect(); const b = document.querySelector("#type-filter").getBoundingClientRect(); return m.width > 100 && m.top >= b.bottom - 2 && m.top < b.bottom + 20 && document.elementFromPoint(m.left + 20, m.top + 16).closest("#type-menu") !== null; })()'), true);
+  await click('#type-menu input[data-type=script]');
+  await click('#type-menu input[data-type=style]');
+  await until(async () => { const got = await types(); return !got.includes('script') && !got.includes('stylesheet'); }, 3000, 'the types to leave');
+  assert.ok((await types()).includes('document'));
+  assert.equal(await text('#type-filter'), 'Type 6/8 ▾');
+  assert.match(await text('#req-count'), /^\d+ of \d+ requests$/);
+  await click('#type-api');
+  await until(async () => (await types()).every((type) => ['document', 'xhr', 'fetch'].includes(type)), 3000, 'docs and API only');
+  await click('#type-all');
+  await until(async () => (await types()).includes('script'), 3000, 'everything back');
+  assert.equal(await text('#type-filter'), 'Type ▾');
+  // 바깥을 누르면 닫힌다
+  await panel.evaluate('document.querySelector("#req-count").click()');
+  assert.equal(await panel.evaluate('document.querySelector("#type-menu").hidden'), true);
+});

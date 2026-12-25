@@ -114,6 +114,29 @@ test('내 규칙을 더하면 이미 모은 요청에서도 잡아 발견으로 
   await shot('dtpp-slice4-custom.png');
 });
 
+test('규칙의 정규식 칸을 끄면 글자 그대로, 대소문자 무시를 켜면 가리지 않고 찾는다', { skip }, async () => {
+  await click('#rules-open');
+  assert.deepEqual(await panel.evaluate('[document.querySelector("#rule-regex").checked, document.querySelector("#rule-nocase").checked]'), [true, false]);
+  await type('#rule-name', 'Plain');
+  await type('#rule-test', 'a.b(1) A.B(1) axb1');
+  await type('#rule-pattern', 'A.B(');
+  assert.match(await text('#rule-error'), /not a valid regular expression/);
+  await click('#rule-regex');
+  assert.equal(await text('#rule-error'), '');
+  assert.match(await text('#rule-hits'), /Catches 1: A\.B\(/);
+  await click('#rule-nocase');
+  assert.match(await text('#rule-hits'), /Catches 2: a\.b\(, A\.B\(/);
+  await shot('dtpp-slice4-plain.png');
+  await click('#rule-save');
+  const row = '[...document.querySelectorAll("#rules-list .rules-row")].find((r) => r.textContent.includes("Plain"))';
+  assert.match(await panel.evaluate(`${row}.textContent`), /“A\.B\(”.*ignore case/);
+  // 고치기로 열면 체크 칸도 돌아온다
+  await panel.evaluate(`${row}.querySelector('[data-act=edit]').click()`);
+  assert.deepEqual(await panel.evaluate('[document.querySelector("#rule-regex").checked, document.querySelector("#rule-nocase").checked]'), [false, true]);
+  await panel.evaluate(`${row}.querySelector('[data-act=delete]').click()`);
+  await click('#rules-close');
+});
+
 test('새로 들어오는 응답에도 걸리고, 규칙을 지우면 발견이 사라진다', { skip }, async () => {
   await page.goto(`${site.url}/member/view?memberNo=1042`);
   await until(async () => (await listed()).includes('Corp mail @ /member/view'), 8000, 'the new place');

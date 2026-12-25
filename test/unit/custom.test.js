@@ -12,7 +12,8 @@ const record = (more = {}) => ({ id: 1, method: 'GET', url: 'https://h.io/api/em
 test('저장된 규칙을 다듬는다: 깨진 것과 못 쓰는 정규식은 버리고, 볼 곳이 없으면 응답 본문으로 둔다', () => {
   const rules = normalizeRules([emp, { id: 'r2', name: ' 코드 ', pattern: 'A+', where: {} }, { id: 'r3', name: 'bad', pattern: '(' }, { id: 'r4', name: '', pattern: 'x' }, null, 'x',
     { id: 'r1', name: '겹친 id', pattern: 'y' }]);
-  assert.deepEqual(rules, [emp, { id: 'r2', name: '코드', pattern: 'A+', where: { res: true, req: false, headers: false } }]);
+  // 체크 칸이 생기기 전에 저장한 규칙은 대소문자를 가리는 정규식이다
+  assert.deepEqual(rules, [{ ...emp, regex: true, ignoreCase: false }, { id: 'r2', name: '코드', pattern: 'A+', regex: true, ignoreCase: false, where: { res: true, req: false, headers: false } }]);
   assert.deepEqual(normalizeRules('nope'), []);
 });
 
@@ -51,6 +52,22 @@ test('한 응답에서 잡는 자리는 상한까지만이다', () => {
 test('시험 칸: 글에서 맞는 범위를 준다', () => {
   assert.deepEqual(matchesIn('a KM000001, KM000002', emp.pattern), [[2, 10], [12, 20]]);
   assert.deepEqual(matchesIn('x', '('), []);
+});
+
+test('정규식을 끄면 기호를 글자 그대로 찾고, 대소문자 무시를 켜면 가리지 않는다', () => {
+  const plain = { regex: false };
+  assert.equal(checkPattern('getUser(', plain), '');
+  assert.equal(checkPattern('a*', plain), '');
+  assert.equal(checkPattern('', plain), 'empty');
+  assert.deepEqual(matchesIn('10x20 10.20', '10.20', 200, plain), [[6, 11]]);
+  assert.deepEqual(matchesIn(String.raw`a\d+[0] a1`, String.raw`\d+[0]`, 200, plain), [[1, 7]]);
+  assert.deepEqual(matchesIn('admin ADMIN', 'admin'), [[0, 5]]);
+  assert.deepEqual(matchesIn('admin ADMIN', 'admin', 200, { ignoreCase: true }), [[0, 5], [6, 11]]);
+  assert.deepEqual(matchesIn('A.B a.b axb', 'a.b', 200, { regex: false, ignoreCase: true }), [[0, 3], [4, 7]]);
+  const [rule] = normalizeRules([{ id: 'p', name: '글', pattern: 'km123456"', regex: false, ignoreCase: true, where: { res: true } }]);
+  assert.deepEqual([rule.regex, rule.ignoreCase], [false, true]);
+  assert.equal(scanCustom(record(), [rule])[0].marks.length, 2);
+  assert.equal(normalizeRules([{ id: 'p', name: '글', pattern: '(', regex: false }]).length, 1);
 });
 
 test('기록을 훑을 때 내 규칙이 함께 돈다', () => {

@@ -1,6 +1,8 @@
 // 조각 4의 나머지: 원문에서 고른 값을 풀어 보기, 메모장. 실제 Chrome 에 확장을 올려 본다.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { startSite } from '../site/server.js';
@@ -25,6 +27,7 @@ after(async () => {
   await site?.close();
 });
 
+const shot = async (name) => { try { fs.writeFileSync(path.join(process.env.DTPP_SHOTS || os.tmpdir(), name), await panel.screenshot()); } catch { /* 그림은 없어도 된다 */ } };
 const text = (selector) => panel.evaluate(`(document.querySelector(${JSON.stringify(selector)}) || {}).textContent || ""`);
 const click = (selector) => panel.evaluate(`document.querySelector(${JSON.stringify(selector)}).click()`);
 // 원문에서 글 한 토막을 끌어 고른 것처럼 고른다
@@ -74,6 +77,38 @@ test('메모장에 적은 글은 저장되고, 요청을 메모장으로 보낼 
   assert.match(pad, /^1일차: 로그인 흐름 확인\n\n## GET http:\/\/127\.0\.0\.1:\d+\/api\/echo\?d=\S+ → 200\n값이 Base64\n\n```http\nGET \/api\/echo\?d=\S+ HTTP\/1\.1\n[\s\S]*```\n$/);
   await sleep(900);
   assert.equal(await panel.evaluate('new Promise((done) => chrome.storage.local.get("notes", (v) => done(v.notes.includes("값이 Base64"))))'), true);
+});
+
+test('요청과 응답의 복사 단추는 지금 보이는 글을 통째로 복사한다', { skip }, async () => {
+  // 시험이 사용자의 클립보드를 덮어쓰지 않도록, 복사 명령만 가짜로 바꿔 실리는 글을 본다
+  await panel.evaluate(`(() => { window.copied = []; document.execCommand = (name) => {
+    const e = new ClipboardEvent('copy', { clipboardData: new DataTransfer(), bubbles: true, cancelable: true });
+    document.dispatchEvent(e); copied.push([name, e.defaultPrevented, e.clipboardData.getData('text/plain')]); return true; }; })()`);
+  const last = () => panel.evaluate('copied.at(-1)');
+  await click('.tab[data-view=requests]');
+  await page.evaluate('fetch("/api/copy-me", { method: "POST", body: "memo=first" }).then((r) => r.text())');
+  const row = '[...document.querySelectorAll(".req-row")].find((r) => r.children[2].textContent === "/api/copy-me")';
+  await until(() => panel.evaluate(`!!${row}`), 8000, 'the request');
+  await panel.evaluate(`${row}.click()`);
+  await click('.dtab[data-tab=message]');
+  await until(async () => (await text('.mv.res')).includes('{"ok":true}'), 8000, 'the response body');
+  await click('.message .copy[data-side=req]');
+  let [name, handled, got] = await last();
+  assert.deepEqual([name, handled], ['copy', true]);
+  assert.match(got, /^POST \/api\/copy-me HTTP\/1\.1\n[\s\S]*\n\nmemo=first$/);
+  assert.equal(await text('.message .copy[data-side=req]'), 'Copied');
+  await until(async () => (await text('.message .copy[data-side=req]')) === 'Copy', 4000, 'the label to return');
+  await click('.message .copy[data-side=res]');
+  [, , got] = await last();
+  assert.match(got, /^HTTP\/1\.1 200[\s\S]*\n\n\{"ok":true\}$/);
+  // Pretty 로 보고 있으면 펼친 글이 복사된다
+  await panel.evaluate('[...document.querySelectorAll(".mh .seg button")].filter((b) => b.textContent === "Pretty").at(1).click()');
+  await click('.message .copy[data-side=res]');
+  [, , got] = await last();
+  assert.match(got, /\n\n\{\n +"ok": true\n\}$/);
+  await panel.evaluate('[...document.querySelectorAll(".mh .seg button")].filter((b) => b.textContent === "Raw").at(1).click()');
+  await panel.evaluate('delete document.execCommand');
+  await shot('dtpp-slice6-copy.png');
 });
 
 test('검색은 요청과 응답의 본문도 본다. 검색해 둔 동안 새로 온 요청의 본문도 걸린다', { skip }, async () => {

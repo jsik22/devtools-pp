@@ -46,3 +46,11 @@ export function throttled(fn) {
     requestAnimationFrame(() => { waiting = false; fn(); });
   };
 }
+
+// 글을 클립보드에 넣는다. 단추를 누른 그 자리에서 부른다. 되었으면 true.
+// copy 사건에 글을 바로 실어, 화면에서 골라 둔 글이 풀리지 않는다.
+export function copyText(text) {
+  const put = (e) => { e.clipboardData.setData('text/plain', text); e.preventDefault(); };
+  document.addEventListener('copy', put, { once: true });
+  try { return document.execCommand('copy'); } finally { document.removeEventListener('copy', put); }
+}

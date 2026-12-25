@@ -155,7 +155,7 @@ test('Crawl 이 모은 요청과 발견이 보인다', { skip }, async () => {
   assert.ok(await panel.evaluate('[...document.querySelectorAll(".req-row")].some((r) => r.textContent.includes("crawl"))'));
   // 막힌 쓰기는 보내지 않은 것으로 적힌다(폼 제출도)
   const search = (q) => panel.evaluate(`(() => { const i = document.querySelector('.search'); i.value = ${JSON.stringify(q)}; i.dispatchEvent(new Event('input', { bubbles: true })); })()`);
-  await search('board/write');
+  await search(`${site.url}/board/write`);      // 전체 주소로 찾는다. 경로만 쓰면 그 폼이 본문에 든 /board 화면도 걸린다
   await until(() => panel.evaluate('[...document.querySelectorAll(".req-row")].every((r) => r.textContent.includes("/board/write")) && !!document.querySelector(".req-row.off")'), 4000, 'the blocked form post');
   assert.match(await panel.evaluate('document.querySelector(".req-row.off").textContent'), /not sent/);
   await search('');

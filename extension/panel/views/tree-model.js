@@ -145,9 +145,11 @@ export function filterRecords(records, { treeKey = null, search = '', hideTypes 
   const hidden = new Set(hideTypes || []);
   const pick = hidden.size ? (r) => inTree(r) && !hidden.has(GROUP_OF.get(r.type) || 'other') : inTree;
 
-  const q = String(search || '').trim().toLowerCase();
+  const q = String(search || '').trim();
   if (!q) return records.filter(pick);
-  return records.filter((r) => pick(r) && `${r.method} ${r.url} ${r.status} ${r.note || ''}`.toLowerCase().includes(q));
+  // 본문은 클 수 있어 소문자 사본을 만들지 않고 정규식으로 찾는다
+  const found = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+  return records.filter((r) => pick(r) && (found.test(`${r.method} ${r.url} ${r.status} ${r.note || ''}`) || found.test(r.reqBody || '') || found.test(r.body || '')));
 }
 
 // 나무에서 고른 가지에 드는 발견인지 가리는 함수. 호스트를 고르면 그 호스트의 것 전부, 폴더나 틀을 고르면 그 주소의 것이다.

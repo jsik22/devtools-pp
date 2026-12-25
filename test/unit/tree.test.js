@@ -80,6 +80,23 @@ test('검색은 요청의 메모도 본다', () => {
   assert.deepEqual(filterRecords(rs, { search: 'idor' }).map((r) => r.id), [1]);
 });
 
+test('검색은 경로와 요청·응답 본문의 글도 본다. 대소문자는 가리지 않고, 기호는 글자 그대로 찾는다', () => {
+  const base = { inScope: true, method: 'POST', status: 200 };
+  const rs = [
+    { ...base, id: 1, url: 'https://h.io/member/list', reqBody: null, body: null },
+    { ...base, id: 2, url: 'https://h.io/a', reqBody: 'userId=Hong&x=a.b(1)', body: '{"ok":true}' },
+    { ...base, id: 3, url: 'https://h.io/b', reqBody: null, body: '{"owner":"김철수","role":"ADMIN"}' },
+  ];
+  const ids = (search) => filterRecords(rs, { search }).map((r) => r.id);
+  assert.deepEqual(ids('/member/'), [1]);
+  assert.deepEqual(ids('userid=hong'), [2]);
+  assert.deepEqual(ids('김철수'), [3]);
+  assert.deepEqual(ids('admin'), [3]);
+  assert.deepEqual(ids('a.b(1)'), [2]);
+  assert.deepEqual(ids('a.b(2)'), []);
+  assert.deepEqual(ids('null'), []);       // 본문이 없는 것을 글로 읽지 않는다
+});
+
 test('폴더와 이름이 같은 주소(/api)는 그 폴더 아래에 제 이름으로 보인다("/"는 /api/ 다)', () => {
   const rs = ['/api', '/api/', '/api/list'].map((p, i) => ({ id: i + 1, inScope: true, method: 'GET', host: 'h.io', url: `https://h.io${p}`, template: `GET h.io ${p}`, hits: [] }));
   const nodes = buildTree(rs).filter((n) => n.kind === 'leaf').map((n) => n.label);

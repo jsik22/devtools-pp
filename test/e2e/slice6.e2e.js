@@ -76,6 +76,21 @@ test('메모장에 적은 글은 저장되고, 요청을 메모장으로 보낼 
   assert.equal(await panel.evaluate('new Promise((done) => chrome.storage.local.get("notes", (v) => done(v.notes.includes("값이 Base64"))))'), true);
 });
 
+test('검색은 요청과 응답의 본문도 본다. 검색해 둔 동안 새로 온 요청의 본문도 걸린다', { skip }, async () => {
+  const search = (q) => panel.evaluate(`(() => { const s = document.querySelector("#search"); s.value = ${JSON.stringify(q)}; s.dispatchEvent(new Event("input")); })()`);
+  const paths = () => panel.evaluate('[...document.querySelectorAll(".req-row")].map((r) => r.children[2].textContent)');
+  const only = (want) => until(async () => JSON.stringify(await paths()) === JSON.stringify(want), 4000, `only ${want}`);
+  await click('.tab[data-view=requests]');
+  await search('"total":77000');
+  await until(async () => (await paths()).length === 0, 4000, 'an empty list');
+  await page.evaluate('fetch("/api/order/77").then((r) => r.text())');
+  await only(['/api/order/77']);
+  await page.evaluate('fetch("/api/save", { method: "POST", body: "memo=Needle-In-Request" }).then((r) => r.text())');
+  await search('needle-in-request');
+  await only(['/api/save']);
+  await search('');
+});
+
 test('요청 목록: 검색 칸에는 Search 만 적혀 있고, 유형 차림에서 체크를 풀면 그 유형이 목록에서 빠진다', { skip }, async () => {
   await click('.tab[data-view=requests]');
   await page.goto(`${site.url}/`);

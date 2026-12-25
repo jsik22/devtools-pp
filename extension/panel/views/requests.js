@@ -28,7 +28,7 @@ export function mountRequests(root, store) {
   let shown = [];
   const search = h('input', { id: 'search', class: 'search', type: 'search', on: { input: () => store.setUi({ search: search.value }) } });
   liveAttr(search, 'placeholder', 'Search', '검색');
-  liveAttr(search, 'title', 'Matches the URL, method, status and note', 'URL·메서드·상태·메모에서 찾습니다');
+  liveAttr(search, 'title', 'Matches the URL (path included), request and response bodies, method, status and note', 'URL(경로 포함)·요청과 응답 본문·메서드·상태·메모에서 찾습니다');
   // 유형 거르기: 누르면 묶음마다 체크 칸이 있는 작은 차림이 열린다. 체크를 풀면 그 유형이 목록에서 빠진다
   const hidden = () => new Set(store.ui.hideTypes || []);
   const setHidden = (set) => store.setUi({ hideTypes: TYPE_GROUPS.map((g) => g.id).filter((id) => set.has(id)) });

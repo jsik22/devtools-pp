@@ -15,6 +15,7 @@ import { normalizeRules } from './detect/custom.js';
 import { mountRules } from './views/rules.js';
 import { setMuted } from './views/spots.js';
 import { exportFile, importFile, exportName } from './lib/exchange.js';
+import { reportFile, reportName } from './lib/report.js';
 import { mountExchange } from './views/exchange.js';
 import { filterRecords } from './views/tree-model.js';
 import { createPad, noteBlock } from './lib/pad.js';
@@ -247,6 +248,14 @@ const exchange = mountExchange(document.querySelector('.app'), {
     download(exportName(page || file.requests[0]?.url || ''), JSON.stringify(file));
     exchange.notify(t(`Exported ${file.requests.length} requests and ${file.findings.length} findings. Nothing is masked — the file holds cookies and bodies as captured.`,
       `요청 ${file.requests.length}개와 발견 ${file.findings.length}개를 내보냈습니다. 가린 것이 없습니다 — 쿠키와 본문이 캡처한 그대로 들어 있습니다.`));
+  },
+  // 보고서: 발견과 판정, 잡은 자리를 HTML 파일 하나로. 늘 전부를 낸다
+  reportNow() {
+    const page = capture?.page || '';
+    const { html, shown, setAside } = reportFile({ records: store.records, findings: detection.findings.list(), verdictOf: (key) => verdicts.get(key),
+      scope: scope.input, page, extensionVersion: chrome.runtime.getManifest().version });
+    download(reportName(page || store.records[0]?.url || ''), html, 'text/html');
+    exchange.notify(t(`Report saved: ${shown} findings (${setAside} set aside). Nothing is masked.`, `보고서를 저장했습니다: 발견 ${shown}개(제외 ${setAside}개). 가린 것이 없습니다.`));
   },
   async importText(text) {
     const got = importFile(text);

@@ -49,7 +49,7 @@ test('내보내면 요청, 발견과 판정, 메모가 파일 하나에 든다',
   await panel.evaluate('(() => { const a = document.querySelector("#note-text"); a.value = "확인 필요"; a.dispatchEvent(new Event("input")); })()');
   // 내보내기와 가져오기는 위 줄의 파일 단추 아래에 있다
   await click('#file');
-  assert.deepEqual(await panel.evaluate('[document.querySelector("#file-pop").hidden, [...document.querySelectorAll("#file-pop .btn")].map((b) => b.id)]'), [false, ['export', 'import']]);
+  assert.deepEqual(await panel.evaluate('[document.querySelector("#file-pop").hidden, [...document.querySelectorAll("#file-pop .btn")].map((b) => b.id)]'), [false, ['export', 'report', 'import']]);
   await click('#export');
   exported = await lastFile();
   assert.deepEqual([exported.format, exported.version], ['devtools-pp', 1]);

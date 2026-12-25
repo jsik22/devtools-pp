@@ -2,15 +2,16 @@
 import { h, add, clear } from '../lib/dom.js';
 import { t, live, liveAttr } from '../lib/lang.js';
 
-// actions: { counts() → { all, filtered }(거른 것이 없으면 filtered 는 null), exportNow(onlyFiltered), importText(text) }
+// actions: { counts() → { all, filtered }(거른 것이 없으면 filtered 는 null), exportNow(onlyFiltered), reportNow(), importText(text) }
 export function mountExchange(root, actions) {
   const box = h('div', { class: 'pop', id: 'export-pop', hidden: true });
   const file = h('input', { type: 'file', id: 'import-file', accept: '.json,application/json', hidden: true });
   const toast = h('div', { class: 'toast', id: 'toast', hidden: true });
-  // 위 줄의 파일 단추가 여는 작은 차림: 내보내기, 가져오기
+  // 위 줄의 파일 단추가 여는 작은 차림: 내보내기, 보고서, 가져오기
   const pick = (id, en, ko, titleEn, titleKo, run) => liveAttr(h('button', { class: 'btn', id, on: { click: () => { menu.hidden = true; run(); } } }, live(en, ko)), 'title', titleEn, titleKo);
   const menu = h('div', { class: 'pop filemenu', id: 'file-pop', hidden: true },
     pick('export', 'Export…', '내보내기…', 'Save requests, findings, verdicts and notes as one JSON file', '요청·발견·판정·메모를 JSON 파일 하나로 저장합니다', () => api.exportClicked()),
+    pick('report', 'Report (HTML)', '보고서 (HTML)', 'Save the findings, your verdicts and where each was caught as one HTML file', '발견과 판정, 잡은 자리를 HTML 파일 하나로 저장합니다', () => actions.reportNow()),
     pick('import', 'Import…', '가져오기…', 'Open an exported file. It replaces what is captured now.', '내보낸 파일을 엽니다. 지금 캡처한 것을 대신합니다.', () => api.importClicked()));
   root.append(box, menu, file, toast);
   let timer = null;

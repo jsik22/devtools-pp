@@ -2,7 +2,7 @@
 
 > DevTools++는 Chrome DevTools 안에서 도는 경량 Web/API 보안점검 도구입니다. 요청을 모으고, 응답에 드러난 것을 찾고, 그 자리에서 확인합니다.
 
-[![Version](https://img.shields.io/badge/version-1.0.0-blue)](#)
+[![Version](https://img.shields.io/badge/version-1.1.0-blue)](#)
 [![License](https://img.shields.io/badge/license-MIT-green)](#)
 [![Chrome](https://img.shields.io/badge/Chrome-MV3-yellow)](#)
 
@@ -80,6 +80,7 @@
 - **값 풀기**: 원문에서 고른 글을 Base64·URL 인코딩·JWT로 풀어 봅니다.
 - **메모**: 요청마다 메모를 남깁니다.
 - **내보내기·가져오기**: 요청·발견·판정·메모를 JSON 한 파일로 저장하고 다시 엽니다.
+- **보고서**: 발견과 판정, 잡은 자리를 HTML 파일 하나로 저장합니다. 값은 가리지 않습니다.
 
 ---
 

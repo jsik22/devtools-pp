@@ -54,7 +54,7 @@ test('요청을 고쳐 다시 보내면 원래 응답과의 차이가 보이고,
   await page.evaluate('fetch("/api/order/1").then((r) => r.text())');
   await selectRequest('/api/order/1');
   await openTab('replay');
-  assert.match(await panel.evaluate('document.querySelector("#replay-text").value'), /^GET \/api\/order\/1 HTTP\/1\.1\n[\s\S]*\nHost: 127\.0\.0\.1:\d+\n/);
+  assert.match(await panel.evaluate('document.querySelector("#replay-text").value'), /^GET \/api\/order\/1 HTTP\/1\.1\n(?:[\s\S]*\n)?Host: 127\.0\.0\.1:\d+\n/);      // Chrome 이 Host 를 빼고 줄 때가 있다. 그때는 패널이 만들어 맨 앞에 넣는다
   await edit('(v) => v.replace("/api/order/1", "/api/order/2")');
   await sendReplay();
   assert.equal(await text('#replay-status'), '200');
@@ -63,7 +63,8 @@ test('요청을 고쳐 다시 보내면 원래 응답과의 차이가 보이고,
   assert.ok(diff.includes('-   "owner": "hong",') && diff.includes('+   "owner": "kim",'), diff.join(' | '));
   assert.match(await replayedBody(), /"owner":"kim"/);
   assert.ok(site.seen().includes('GET /api/order/2'));
-  const replayed = (await rows()).filter((r) => r[6] === 'replay');
+  // 목록은 상세보다 한 프레임 늦게 그려진다
+  const replayed = await until(async () => { const got = (await rows()).filter((r) => r[6] === 'replay'); return got.length ? got : null; }, 4000, 'the replayed request in the list');
   assert.deepEqual(replayed.map((r) => [r[1], r[2], r[3]]), [['GET', '/api/order/2', '200']]);
   await shot('dtpp-slice3-replay.png');
 });

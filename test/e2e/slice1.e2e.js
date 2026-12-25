@@ -38,7 +38,8 @@ async function clickFinding(title, where) {
 }
 
 test('Findings 가 첫 화면이다', { skip }, async () => {
-  assert.equal(await panel.evaluate('document.querySelector(".tab.on").dataset.view'), 'findings');
+  const first = await until(() => panel.evaluate('document.querySelector(".tab.on")?.dataset.view'), 4000, 'the first tab');      // 탭 표시는 다음 프레임에 그려진다
+  assert.equal(first, 'findings');
 });
 
 test('돌아다니면 발견이 묶여 나온다', { skip }, async () => {
@@ -103,7 +104,7 @@ test('Requests 의 줄과 나무에 점이 찍히고, 요청에서 발견으로 
   assert.ok(await panel.evaluate('document.querySelectorAll(".message mark").length') >= 3);
   await panel.evaluate('[...document.querySelectorAll(".dfinds .kind")].find((e) => e.textContent === "Phone number").click()');
   await until(async () => /^010-\d{4}-\d{4}$/.test(await focused()), 4000, 'the finding to open');
-  assert.equal(await panel.evaluate('document.querySelector(".tab.on").dataset.view'), 'findings');
+  await until(() => panel.evaluate('document.querySelector(".tab.on").dataset.view === "findings"'), 4000, 'the Findings tab');      // 탭 표시는 상세보다 한 프레임 늦다
 });
 
 test('Clear 를 누르면 발견도 비워진다', { skip }, async () => {

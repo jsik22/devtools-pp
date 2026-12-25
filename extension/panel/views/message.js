@@ -1,11 +1,11 @@
 // Message: 요청과 응답의 원문. 줄 번호, Raw·Pretty, 잡은 자리 표시, 고른 자리로 스크롤.
 // 캡처한 글은 글 노드로만 넣는다. 긴 줄은 토막 내어 보이는 줄만 그린다.
-import { h } from '../lib/dom.js';
+import { h, copyText } from '../lib/dom.js';
 import { createVirtualList } from '../lib/vlist.js';
 import { splitLines, lineIndexOf, marksInLine } from '../lib/lines.js';
 import { prettyJson } from '../lib/pretty.js';
 import { rawRequest, rawResponse, formatBytes } from '../lib/http.js';
-import { t, live } from '../lib/lang.js';
+import { t, live, liveAttr } from '../lib/lang.js';
 
 const LINE = 17;
 const mode = { req: 'raw', res: 'raw' };   // 고른 보기는 다음 요청에도 이어진다
@@ -37,7 +37,16 @@ function createSide(key, title) {
   const info = h('span');
   const rawBtn = h('button', { on: { click: () => setMode('raw') } }, 'Raw');
   const prettyBtn = h('button', { on: { click: () => setMode('pretty') } }, 'Pretty');
-  const head = h('div', { class: 'mh' }, title, info, h('div', { class: 'seg' }, rawBtn, prettyBtn));
+  // 지금 보이는 글(Raw 또는 Pretty)을 통째로 복사한다
+  const copyLabel = live('Copy', '복사');
+  const copyBtn = h('button', { class: 'btn sm copy', dataset: { side: key }, on: { click: () => {
+    copyBtn.textContent = copyText(text) ? t('Copied', '복사됨') : t('Copy failed', '복사 실패');
+    clearTimeout(copyTimer);
+    copyTimer = setTimeout(() => copyBtn.replaceChildren(copyLabel), 1500);
+  } } }, copyLabel);
+  let copyTimer = null;
+  liveAttr(copyBtn, 'title', 'Copy the text as shown (Raw or Pretty)', '지금 보이는 글(Raw 또는 Pretty)을 복사합니다');
+  const head = h('div', { class: 'mh' }, title, info, h('div', { class: 'seg' }, rawBtn, prettyBtn), copyBtn);
   const viewport = h('div', { class: `mv ${key}`, tabIndex: 0 });
   const note = h('div', { class: 'mnote', hidden: true });
 
@@ -100,6 +109,7 @@ function createSide(key, title) {
     prettyBtn.classList.toggle('on', !!pretty);
     prettyBtn.disabled = !looksJson(src.body);
     viewport.hidden = lines.length === 0;
+    copyBtn.disabled = !text;
     list.refresh();
   }
 

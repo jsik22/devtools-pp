@@ -106,8 +106,9 @@ test('시작 창은 무엇을 하는지 알리고, 이미 보낸 쓰기를 먼�
   // Crawl 이 도는 동안에는 위 줄의 인터셉트 단추가 꺼져 있다
   assert.equal(await panel.evaluate('document.querySelector("#icpt-toggle").disabled'), true);
   assert.match(await panel.evaluate('document.querySelector("#icpt-toggle").title'), /crawl is running/);
-  // 묻는 동안에는 아무것도 하지 않는다. /sw.js 는 Chrome 이 화면을 연 뒤 스스로 갱신을 확인하는 요청이라 뺀다(크롤 없이도 1.3초쯤 뒤에 온다)
-  assert.deepEqual(site.seen().filter((line) => line !== 'GET /sw.js'), []);
+  // 묻는 동안에는 아무것도 하지 않는다. 화면을 연 뒤 Chrome 이 스스로 보내는 둘은 뺀다: 서비스 워커의 갱신 확인(크롤 없이도 1.3초쯤 뒤에 온다)과 DevTools 가 찾는 설정 파일
+  const byChrome = ['GET /sw.js', 'GET /.well-known/appspecific/com.chrome.devtools.json'];
+  assert.deepEqual(site.seen().filter((line) => !byChrome.includes(line)), []);
 });
 
 test('Send 로 정한 조회용 POST 는 나가고, 나머지 쓰기는 서버에 닿지 않는다', { skip }, async () => {
